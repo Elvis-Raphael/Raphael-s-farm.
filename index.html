@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Raphael Farm Products | Official Store</title>
+  <style>
+    :root { --jumia: #f68b1e; --jiji: #3db83a; --bg: #f4f4f4; }
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); margin: 0; padding-bottom: 220px; color: #333; }
+    header { background: white; padding: 12px 5%; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:1000; box-shadow:0 2px 5px rgba(0,0,0,0.06); }
+    .logo { color:var(--jumia); font-weight:900; font-size:1.15rem; letter-spacing:0.5px; }
+    .cart-pill { background:var(--jiji); color:white; padding:6px 12px; border-radius:18px; font-size:12px; font-weight:700; cursor:pointer; }
+    .search-container { padding:10px 5%; background:transparent; margin-top:6px; }
+    #search { width:100%; padding:12px; border-radius:8px; border:1px solid #ddd; box-sizing:border-box; outline:none; background:#fff; }
+    .tabs { display:flex; overflow-x:auto; gap:10px; padding:10px 5%; margin-top:6px; }
+    .tab { padding:8px 14px; background:#f1f1f1; border-radius:20px; border:none; font-size:13px; cursor:pointer; white-space:nowrap; }
+    .tab[aria-pressed="true"] { background:#333; color:#fff; }
+    .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; padding:10px 5%; box-sizing:border-box; }
+    @media (min-width:900px) { .grid { grid-template-columns:repeat(4,1fr); } }
+    .item { background:white; border-radius:8px; padding:10px; display:flex; flex-direction:column; box-shadow:0 1px 3px rgba(0,0,0,0.06); border:1px solid #fff; transition:transform .12s ease; }
+    .item:focus-within, .item:hover { transform: translateY(-2px); }
+    .icon { font-size:36px; text-align:center; margin-bottom:6px; background:#fafafa; border-radius:6px; padding:6px; }
+    .name { font-size:13px; font-weight:700; height:36px; overflow:hidden; margin-bottom:4px; }
+    .price-tag { font-size:14px; color:#e67e22; font-weight:800; margin-bottom:8px; }
+    .qty-box { width:100%; padding:8px; border:1px solid #ddd; border-radius:6px; margin-bottom:8px; font-size:13px; box-sizing:border-box; text-align:center; }
+    .buy-btn { background:var(--jumia); color:white; border:none; padding:10px; border-radius:6px; font-weight:800; cursor:pointer; width:100%; font-size:13px; }
+    .buy-btn:active { transform: translateY(1px); }
+    /* Checkout bar */
+    .checkout-bar { position:fixed; left:0; right:0; bottom:0; background:white; padding:12px 5%; box-shadow:0 -6px 18px rgba(0,0,0,0.06); display:flex; flex-direction:column; gap:8px; z-index:2000; box-sizing:border-box; }
+    .total-row { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+    .total-box { font-size:16px; font-weight:800; color:#000; }
+    .actions { display:flex; gap:10px; }
+    .wa-btn { background:var(--jiji); color:white; text-decoration:none; flex:2; text-align:center; padding:12px; border-radius:8px; font-weight:800; font-size:14px; display:inline-flex; align-items:center; justify-content:center; }
+    .email-btn { background:#007bff; color:white; text-decoration:none; flex:1; text-align:center; padding:12px; border-radius:8px; font-weight:800; font-size:14px; display:inline-flex; align-items:center; justify-content:center; }
+    footer.small { font-size:11px; color:#777; width:100%; text-align:center; border-top:1px solid #eee; padding-top:8px; }
+    /* modal cart */
+    .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,0.35); display:none; align-items:center; justify-content:center; z-index:3000; }
+    .modal { background:#fff; width:95%; max-width:720px; border-radius:10px; padding:12px; box-shadow:0 8px 30px rgba(0,0,0,0.2); max-height:80vh; overflow:auto; }
+    .cart-list { display:flex; flex-direction:column; gap:8px; margin-bottom:8px; }
+    .cart-row { display:flex; justify-content:space-between; gap:12px; align-items:center; padding:8px; border-radius:6px; border:1px solid #f1f1f1; background:#fafafa; }
+    .cart-row .meta { flex:1; font-size:14px; }
+    .remove-btn { background:#e74c3c; color:#fff; border:none; padding:6px 8px; border-radius:6px; cursor:pointer; font-weight:700; }
+    .empty { text-align:center; color:#666; padding:20px 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">RAPHAEL FARM</div>
+    <div role="button" id="cartCount" class="cart-pill" aria-expanded="false" aria-controls="cartModal" tabindex="0">0 ITEMS</div>
+  </header>
+
+  <div class="search-container">
+    <input type="search" id="search" placeholder="Search product..." aria-label="Search products">
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Product categories">
+    <button class="tab" role="tab" aria-pressed="true" data-cat="all">All Items</button>
+    <button class="tab" role="tab" aria-pressed="false" data-cat="produce">Produce (KG)</button>
+    <button class="tab" role="tab" aria-pressed="false" data-cat="livestock">Livestock</button>
+  </div>
+
+  <main class="grid" id="mainGrid" aria-live="polite">
+    <!-- produce (kg) items include data-unit="kg" -->
+    <div class="item" data-cat="produce" data-unit="kg" data-search="beans beans dry pulses">
+      <div class="icon" aria-hidden="true">🫘</div>
+      <div class="name">Beans</div>
+      <div class="price-tag">UGX 2,500/kg</div>
+      <input type="number" inputmode="decimal" class="qty-box" placeholder="Qty (kg)" aria-label="Beans quantity (kg)">
+      <button class="buy-btn">ADD TO CART</button>
+    </div>
+
+    <div class="item" data-cat="produce" data-unit="kg" data-search="cassava flour gari cassava">
+      <div class="icon">🥣</div>
+      <div class="name">Cassava Flour</div>
+      <div class="price-tag">UGX 1,500/kg</div>
+      <input type="number" inputmode="decimal" class="qty-box" placeholder="Qty (kg)" aria-label="Cassava Flour quantity (kg)">
+      <button class="buy-btn">ADD TO CART</button>
+    </div>
+
+    <div class="item" data-cat="produce" data-unit="kg" data-search="maize flour posho maize">
+      <div class="icon">🌽</div>
+      <div class="name">Maize Flour</div>
+      <div class="price-tag">UGX 2,300/kg</div>
+      <input type="number" inputmode="decimal" class="qty-box" placeholder="Qty (kg)" aria-label="Maize Flour quantity (kg)">
+      <button class="buy-btn">ADD TO CART</button>
+    </div>
+
+    <div class="item" data-cat="produce" data-unit="kg" data-search="rice">
+      <div class="icon">🌾</div>
+      <div class="name">Rice</div>
+      <div class="price-tag">UGX 2,500/kg</div>
+      <input type="number" inputmode="decimal" class="qty-box" placeholder="Qty (kg)" aria-label="Rice quantity (kg)">
+      <button class="buy-btn">ADD TO CART</button>
+    </div>
+
+    <!-- livestock (heads) items include data-unit="heads" -->
+    <div class="item" data-cat="livestock" data-unit="heads" data-search="bull">
+      <div class="icon">🐂</div>
+      <div class="name">Bull</div>
+      <div class="price-tag">UGX 1,200,000</div>
+      <input type="number" inputmode="numeric" class="qty-box" placeholder="Qty (heads)" aria-label="Bull quantity (heads)">
+      <button class="buy-btn">ADD TO CART</button>
+    </div>
+
+    <div class="item" data-cat="livestock" data-unit="heads" data-search="cow">
+      <div class="icon">🐄</div>
+      <div class="name">Cow</div>
+      <div class="price-tag">UGX 1,000,000</div>
+      <input type="number" inputmode="numeric" class="qty-box" placeholder="Qty (heads)" aria-label="Cow quantity (heads)">
+      <button class="buy-btn">ADD TO CART</button>
+    </div>
+
+    <div class="item" data-cat="livestock" data-unit="heads" data-search="male goat goat">
+      <div class="icon">🐐</div>
+      <div class="name">Male Goat</div>
+      <div class="price-tag">UGX 180,000</div>
+      <input type="number" inputmode="numeric" class="qty-box" placeholder="Qty (heads)" aria-label="Male Goat quantity (heads)">
+      <button class="buy-btn">ADD TO CART</button>
+    </div>
+
+    <div class="item" data-cat="livestock" data-unit="heads" data-search="female goat goat">
+      <div class="icon">🐐</div>
+      <div class="name">Female Goat</div>
+      <div class="price-tag">UGX 150,000</div>
+      <input type="number" inputmode="numeric" class="qty-box" placeholder="Qty (heads)" aria-label="Female Goat quantity (heads)">
+      <button class="buy-btn">ADD TO CART</button>
+    </div>
+
+    <div class="item" data-cat="livestock" data-unit="heads" data-search="kid young goat">
+      <div class="icon">🍼</div>
+      <div class="name">Kid (Young Goat)</div>
+      <div class="price-tag">UGX 80,000</div>
+      <input type="number" inputmode="numeric" class="qty-box" placeholder="Qty (heads)" aria-label="Kid quantity (heads)">
+      <button class="buy-btn">ADD TO CART</button>
+    </div>
+
+    <div class="item" data-cat="livestock" data-unit="heads" data-search="ram">
+      <div class="icon">🐏</div>
+      <div class="name">Ram</div>
+      <div class="price-tag">UGX 100,000</div>
+      <input type="number" inputmode="numeric" class="qty-box" placeholder="Qty (heads)" aria-label="Ram quantity (heads)">
+      <button class="buy-btn">ADD TO CART</button>
+    </div>
+
+    <div class="item" data-cat="livestock" data-unit="heads" data-search="sheep ewe">
+      <div class="icon">🐑</div>
+      <div class="name">Sheep (Female)</div>
+      <div class="price-tag">UGX 80,000</div>
+      <input type="number" inputmode="numeric" class="qty-box" placeholder="Qty (heads)" aria-label="Sheep quantity (heads)">
+      <button class="buy-btn">ADD TO CART</button>
+    </div>
+
+    <div class="item" data-cat="livestock" data-unit="heads" data-search="lamb">
+      <div class="icon">🐑</div>
+      <div class="name">Lamb</div>
+      <div class="price-tag">UGX 50,000</div>
+      <input type="number" inputmode="numeric" class="qty-box" placeholder="Qty (heads)" aria-label="Lamb quantity (heads)">
+      <button class="buy-btn">ADD TO CART</button>
+    </div>
+
+    <div class="item" data-cat="livestock" data-unit="heads" data-search="pig adult">
+      <div class="icon">🐖</div>
+      <div class="name">Adult Pig</div>
+      <div class="price-tag">UGX 250,000</div>
+      <input type="number" inputmode="numeric" class="qty-box" placeholder="Qty (heads)" aria-label="Adult Pig quantity (heads)">
+      <button class="buy-btn">ADD TO CART</button>
+    </div>
+
+    <div class="item" data-cat="livestock" data-unit="heads" data-search="piglet">
+      <div class="icon">🐷</div>
+      <div class="name">Piglet</div>
+      <div class="price-tag">UGX 50,000</div>
+      <input type="number" inputmode="numeric" class="qty-box" placeholder="Qty (heads)" aria-label="Piglet quantity (heads)">
+      <button class="buy-btn">ADD TO CART</button>
+    </div>
+
+    <div class="item" data-cat="livestock" data-unit="heads" data-search="hen">
+      <div class="icon">🐔</div>
+      <div class="name">Hen</div>
+      <div class="price-tag">UGX 30,000</div>
+      <input type="number" inputmode="numeric" class="qty-box" placeholder="Qty (heads)" aria-label="Hen quantity (heads)">
+      <button class="buy-btn">ADD TO CART</button>
+    </div>
+
+    <div class="item" data-cat="livestock" data-unit="heads" data-search="chicken broiler">
+      <div class="icon">🍗</div>
+      <div class="name">Chicken</div>
+      <div class="price-tag">UGX 25,000</div>
+      <input type="number" inputmode="numeric" class="qty-box" placeholder="Qty (heads)" aria-label="Chicken quantity (heads)">
+      <button class="buy-btn">ADD TO CART</button>
+    </div>
+
+    <div class="item" data-cat="livestock" data-unit="heads" data-search="chicks">
+      <div class="icon">🐣</div>
+      <div class="name">Chicks</div>
+      <div class="price-tag">UGX 5,000</div>
+      <input type="number" inputmode="numeric" class="qty-box" placeholder="Qty (heads)" aria-label="Chicks quantity (heads)">
+      <button class="buy-btn">ADD TO CART</button>
+    </div>
+  </main>
+
+  <div class="checkout-bar" role="contentinfo" aria-label="Checkout bar">
+    <div class="total-row">
+      <div class="total-box" id="totalVal">Total: UGX 0</div>
+      <div id="itemsCount" style="color:#666; font-weight:700;">0 items</div>
+    </div>
+    <div class="actions">
+      <a href="#" id="waLink" class="wa-btn" rel="noopener" target="_blank">WHATSAPP ORDER</a>
+      <a href="mailto:bikadhoraphael@gmail.com" class="email-btn">EMAIL US</a>
+    </div>
+    <footer class="small">© 2026 @Raphael'sfarm.com | Quality You Can Trust</footer>
+  </div>
+
+  <!-- Cart Modal -->
+  <div id="cartModalBackdrop" class="modal-backdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cartTitle">
+      <h2 id="cartTitle">Your Cart</h2>
+      <div id="cartList" class="cart-list"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button id="closeCart" class="buy-btn" style="background:#6c757d;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Utility helpers
+    const parsePriceFromText = txt => {
+      // expects "UGX 1,200,000" or "UGX 2,500/kg"
+      const m = txt.replace(/,/g,'').match(/UGX\s*([\d]+)/);
+      return m ? Number(m[1]) : 0;
+    };
+    const formatCurrency = n => 'UGX ' + Number(n).toLocaleString();
+    const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    // Cart: store array of objects {id,name,price,qty,unit,lineTotal}
+    let cart = [];
+    let total = 0;
+
+    // Restore from localStorage
+    function loadCart() {
+      try {
+        const saved = localStorage.getItem('raphael_cart_v1');
+        if (saved) {
+          cart = JSON.parse(saved);
+          recalc();
+        }
+      } catch (e){ console.warn(e); }
+    }
+    function saveCart(){ localStorage.setItem('raphael_cart_v1', JSON.stringify(cart)); }
+
+    function recalc(){
+      total = cart.reduce((s,i) => s + (i.lineTotal||0), 0);
+      const qtySum = cart.reduce((s,i) => s + Number(i.qty), 0);
+      document.getElementById('totalVal').innerText = 'Total: ' + formatCurrency(total);
+      document.getElementById('itemsCount').innerText = qtySum + ' items';
+      document.getElementById('cartCount').innerText = qtySum + ' ITEMS';
+      updateWaLink();
+      saveCart();
+    }
+
+    function updateWaLink(){
+      if (cart.length === 0){
+        document.getElementById('waLink').setAttribute('href', '#');
+        document.getElementById('waLink').setAttribute('aria-disabled', 'true');
+      } else {
+        const lines = cart.map(i => `${i.qty}${i.unit === 'kg' ? 'kg' : 'pcs'} ${i.name} (UGX ${i.lineTotal.toLocaleString()})`);
+        const text = `Hello Raphael Farm Products!\nI want to order:\n\n${lines.join('\n')}\n\nGrand Total: UGX ${total.toLocaleString()}`;
+        // Replace QR URL with direct wa.me link to phone number if desired (example number used). Here we keep wa.me with text.
+        const waHref = `https://wa.me/?text=${encodeURIComponent(text)}`;
+        document.getElementById('waLink').setAttribute('href', waHref);
+        document.getElementById('waLink').setAttribute('aria-disabled', 'false');
+      }
+    }
+
+    // Add and remove functions
+    function addItemToCart(item){
+      // If same product & same unit exists, combine quantities
+      const existing = cart.find(c => c.name === item.name && c.unit === item.unit && c.price === item.price);
+      if (existing){
+        existing.qty = Number(existing.qty) + Number(item.qty);
+        existing.lineTotal = existing.qty * existing.price;
+      } else {
+        cart.push(item);
+      }
+      recalc();
+      renderCartList();
+    }
+
+    function removeCartIndex(idx){
+      cart.splice(idx,1);
+      recalc();
+      renderCartList();
+    }
+
+    function renderCartList(){
+      const list = document.getElementById('cartList');
+      list.innerHTML = '';
+      if (cart.length === 0){
+        list.innerHTML = '<div class="empty">Your cart is empty</div>';
+        return;
+      }
+      cart.forEach((c, idx) => {
+        const row = document.createElement('div');
+        row.className = 'cart-row';
+        row.innerHTML = `<div class="meta"><strong>${escapeHtml(c.name)}</strong><div style="color:#555; font-size:13px;">${c.qty}${c.unit === 'kg' ? ' kg' : ' pcs'} × ${formatCurrency(c.price)} = <strong>${formatCurrency(c.lineTotal)}</strong></div></div>`;
+        const rem = document.createElement('button');
+        rem.className = 'remove-btn';
+        rem.textContent = 'Remove';
+        rem.setAttribute('aria-label', 'Remove ' + c.name);
+        rem.addEventListener('click', () => removeCartIndex(idx));
+        row.appendChild(rem);
+        list.appendChild(row);
+      });
+      // append total row
+      const totalRow = document.createElement('div');
+      totalRow.style.textAlign = 'right';
+      totalRow.style.marginTop = '8px';
+      totalRow.innerHTML = `<div style="font-weight:800;">Grand Total: ${formatCurrency(total)}</div>`;
+      list.appendChild(totalRow);
+    }
+
+    // Set up initial inputs, price parsing and event bindings
+    function init(){
+      // set correct step/min on quantity inputs depending on data-unit
+      document.querySelectorAll('.item').forEach(item => {
+        const unit = item.getAttribute('data-unit') || 'kg';
+        const priceText = item.querySelector('.price-tag').textContent;
+        const price = parsePriceFromText(priceText);
+        const input = item.querySelector('.qty-box');
+        const btn = item.querySelector('.buy-btn');
+        item.dataset.price = price;
+        // input attributes
+        if (unit === 'kg'){
+          input.setAttribute('step','0.1');
+          input.setAttribute('min','0.1');
+          input.placeholder = 'Qty (kg)';
+        } else {
+          input.setAttribute('step','1');
+          input.setAttribute('min','1');
+          input.placeholder = 'Qty (heads)';
+        }
+        // click handler
+        btn.addEventListener('click', () => {
+          const raw = input.value;
+          if (raw === '' || Number(raw) <= 0){ return alert('Please enter a valid quantity'); }
+          const qty = unit === 'kg' ? parseFloat(raw) : parseInt(raw,10);
+          if (isNaN(qty) || qty <= 0){ return alert('Please enter a valid quantity'); }
+          const name = item.querySelector('.name').textContent.trim();
+          const lineTotal = qty * price;
+          addItemToCart({ id: Date.now().toString(36), name, price, qty, unit, lineTotal });
+          input.value = '';
+        });
+      });
+
+      // Tabs
+      document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          const cat = tab.getAttribute('data-cat');
+          document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-pressed', 'false'));
+          tab.setAttribute('aria-pressed', 'true');
+          document.querySelectorAll('.item').forEach(i => {
+            i.style.display = (cat === 'all' || i.getAttribute('data-cat') === cat) ? 'flex' : 'none';
+          });
+        });
+      });
+
+      // Search
+      document.getElementById('search').addEventListener('input', () => {
+        const q = document.getElementById('search').value.trim().toLowerCase();
+        document.querySelectorAll('.item').forEach(i => {
+          const name = i.querySelector('.name').textContent.toLowerCase();
+          const ds = (i.getAttribute('data-search') || '').toLowerCase();
+          const icon = (i.querySelector('.icon')?.textContent || '').toLowerCase();
+          const visible = (!q) || name.includes(q) || ds.includes(q) || icon.includes(q);
+          i.style.display = visible ? 'flex' : 'none';
+        });
+      });
+
+      // cart pill open modal
+      const cartPill = document.getElementById('cartCount');
+      const backdrop = document.getElementById('cartModalBackdrop');
+      const closeCart = document.getElementById('closeCart');
+      cartPill.addEventListener('click', () => { openCartModal(); });
+      cartPill.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCartModal(); }});
+      closeCart.addEventListener('click', closeCartModal);
+      backdrop.addEventListener('click', e => { if (e.target === backdrop) closeCartModal(); });
+
+      // initial restore
+      loadCart();
+      renderCartList();
+    }
+
+    function openCartModal(){
+      document.getElementById('cartModalBackdrop').style.display = 'flex';
+      document.getElementById('cartModalBackdrop').setAttribute('aria-hidden', 'false');
+      document.getElementById('cartCount').setAttribute('aria-expanded', 'true');
+      renderCartList();
+    }
+    function closeCartModal(){
+      document.getElementById('cartModalBackdrop').style.display = 'none';
+      document.getElementById('cartModalBackdrop').setAttribute('aria-hidden', 'true');
+      document.getElementById('cartCount').setAttribute('aria-expanded', 'false');
+    }
+
+    // run init when DOM ready
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
